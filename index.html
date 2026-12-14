@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foto ke PDF</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f6b5c">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#eef2f1;--ink:#16302b;--mut:#5d7771;--card:#fff;--acc:#0f6b5c;--acc2:#e9f3f0;--bad:#b3261e;--line:#cfdcd8}
+@media (prefers-color-scheme:dark){:root{--bg:#10201d;--ink:#e6f1ee;--mut:#9ab5ae;--card:#182b27;--acc:#4cc5ae;--acc2:#1f3a35;--bad:#ff8a80;--line:#2c4540}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:14px 14px 120px}
+h1{font-size:1.35rem;margin:4px 0 2px}
+p.sub{margin:0 0 14px;color:var(--mut);font-size:.92rem}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button,label.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:14px 16px;background:var(--acc);color:#fff;flex:1;min-width:140px;text-align:center;cursor:pointer}
+@media (prefers-color-scheme:dark){button,label.btn{color:#0b1a17}}
+button.sec,label.sec{background:var(--acc2);color:var(--acc)}
+button:disabled{opacity:.45}
+input[type=file]{display:none}
+.opts{background:var(--card);border-radius:14px;padding:12px;margin:14px 0;display:grid;gap:10px;border:1px solid var(--line)}
+.opts label{display:grid;gap:4px;font-size:.88rem;color:var(--mut)}
+.opts input[type=text],.opts select{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.pg img{width:100%;height:150px;object-fit:contain;background:var(--bg);border-radius:8px;display:block}
+.pg .n{font-size:.8rem;color:var(--mut);margin:6px 2px}
+.pg .ac{display:flex;gap:4px}
+.pg .ac button{min-width:0;padding:8px 0;font-size:1rem;background:var(--acc2);color:var(--ink);border-radius:8px}
+.pg .ac button.x{color:var(--bad)}
+.empty{text-align:center;color:var(--mut);padding:30px 10px;border:2px dashed var(--line);border-radius:14px}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+#msg{font-size:.88rem;color:var(--mut);margin:0 0 8px;min-height:1.2em}
+
+#cv{position:fixed;inset:0;background:#000;z-index:50;display:none;color:#fff}
+#cv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#frame{position:absolute;border:2px solid #fff;box-shadow:0 0 0 100vmax rgba(0,0,0,.55);
+background:linear-gradient(to right,transparent calc(33.33% - .5px),rgba(255,255,255,.55) 0 calc(33.33% + .5px),transparent 0 calc(66.66% - .5px),rgba(255,255,255,.55) 0 calc(66.66% + .5px),transparent 0),
+linear-gradient(to bottom,transparent calc(33.33% - .5px),rgba(255,255,255,.55) 0 calc(33.33% + .5px),transparent 0 calc(66.66% - .5px),rgba(255,255,255,.55) 0 calc(66.66% + .5px),transparent 0)}
+#cvtop{position:absolute;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;display:flex;justify-content:space-between;align-items:center;font-size:.9rem}
+#cvbot{position:absolute;bottom:0;left:0;right:0;padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;justify-content:space-between}
+#cv button{min-width:0;flex:0 0 auto;background:rgba(255,255,255,.2);color:#fff;padding:12px 14px;border-radius:12px}
+#cv #shut{width:72px;height:72px;border-radius:50%;background:#fff;border:5px solid rgba(255,255,255,.45);padding:0}
+#cv #done{background:var(--acc);color:#fff}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+</style>
+</head>
+<body>
+<h1>Foto ke PDF</h1>
+<p class="sub">Foto dokumen dengan kamera, susun urutannya, lalu simpan jadi satu PDF.</p>
+
+<div class="row">
+  <button id="camBtn" type="button">Ambil foto</button>
+  <label class="btn sec" for="gal">Pilih dari galeri</label>
+</div>
+<input id="cam" type="file" accept="image/*" capture="environment">
+<input id="gal" type="file" accept="image/*" multiple>
+
+<div class="opts">
+  <label>Nama file PDF
+    <input id="nama" type="text" value="bukti-dukung" autocomplete="off">
+  </label>
+  <label>Ukuran kertas
+    <select id="kertas">
+      <option value="a4">A4 (tegak)</option>
+      <option value="f4">F4 / Folio (tegak)</option>
+      <option value="auto">Ikuti ukuran foto</option>
+    </select>
+  </label>
+  <label>Kualitas (makin kecil, file makin ringan)
+    <select id="kual">
+      <option value="0.85">Tinggi</option>
+      <option value="0.7" selected>Sedang</option>
+      <option value="0.5">Ringan</option>
+    </select>
+  </label>
+</div>
+
+<div id="list" class="grid"></div>
+<div id="empty" class="empty">Belum ada foto. Tekan “Ambil foto” untuk mulai. Ambil satu per satu atau pilih banyak dari galeri.</div>
+
+<div class="bar">
+  <p id="msg"></p>
+  <div class="row">
+    <button id="clear" class="sec" disabled>Kosongkan</button>
+    <button id="make" disabled>Buat PDF</button>
+  </div>
+</div>
+
+<div id="cv">
+  <video id="vid" playsinline muted autoplay></video>
+  <div id="frame"></div>
+  <div id="flash"></div>
+  <div id="cvtop"><span id="cvhint">Pas-kan dokumen di dalam bingkai</span><button id="rotF" type="button">Putar bingkai</button></div>
+  <div id="cvbot"><button id="cvclose" type="button">Tutup</button><button id="shut" type="button" aria-label="Ambil foto"></button><button id="done" type="button">Selesai</button></div>
+</div>
+<script>
+(function(){
+  var pages=[]; // {url, w, h, rot}
+  var $=function(i){return document.getElementById(i)};
+  var list=$('list'),msg=$('msg');
+
+  function loadImg(file){
+    return new Promise(function(res,rej){
+      var url=URL.createObjectURL(file),im=new Image();
+      im.onload=function(){res({img:im,url:url,w:im.naturalWidth,h:im.naturalHeight})};
+      im.onerror=function(){rej(new Error('Gagal membaca '+file.name))};
+      im.src=url;
+    });
+  }
+  async function add(files){
+    msg.textContent='Memuat foto…';
+    for(var i=0;i<files.length;i++){
+      try{var p=await loadImg(files[i]);p.rot=0;pages.push(p)}catch(e){msg.textContent=e.message}
+    }
+    msg.textContent='';render();
+  }
+  $('cam').addEventListener('change',function(e){add(e.target.files);e.target.value=''});
+  $('gal').addEventListener('change',function(e){add(e.target.files);e.target.value=''});
+
+  function render(){
+    list.innerHTML='';
+    pages.forEach(function(p,i){
+      var d=document.createElement('div');d.className='pg';
+      d.innerHTML='<img alt="Halaman '+(i+1)+'" src="'+p.url+'" style="transform:rotate('+p.rot+'deg)"><div class="n">Halaman '+(i+1)+'</div><div class="ac"><button data-a="l" aria-label="Geser maju">◀</button><button data-a="r" aria-label="Geser mundur">▶</button><button data-a="t" aria-label="Putar">⟳</button><button data-a="x" class="x" aria-label="Hapus">✕</button></div>';
+      d.querySelector('.ac').addEventListener('click',function(e){
+        var a=e.target.getAttribute('data-a');if(!a)return;
+        if(a==='x'){URL.revokeObjectURL(p.url);pages.splice(i,1)}
+        if(a==='t'){p.rot=(p.rot+90)%360}
+        if(a==='l'&&i>0){var t=pages[i-1];pages[i-1]=p;pages[i]=t}
+        if(a==='r'&&i<pages.length-1){var t2=pages[i+1];pages[i+1]=p;pages[i]=t2}
+        render();
+      });
+      list.appendChild(d);
+    });
+    $('empty').style.display=pages.length?'none':'block';
+    $('make').disabled=$('clear').disabled=!pages.length;
+    $('make').textContent=pages.length?'Buat PDF ('+pages.length+' hal.)':'Buat PDF';
+  }
+  $('clear').addEventListener('click',function(){
+    if(!pages.length)return;
+    if(!$('clear').dataset.sure){$('clear').dataset.sure=1;$('clear').textContent='Yakin? Tekan lagi';
+      setTimeout(function(){delete $('clear').dataset.sure;$('clear').textContent='Kosongkan'},3000);return}
+    pages.forEach(function(p){URL.revokeObjectURL(p.url)});pages=[];
+    delete $('clear').dataset.sure;$('clear').textContent='Kosongkan';render();
+  });
+
+  // gambar -> JPEG (diputar & diperkecil)
+  function toJpeg(p,q){
+    var MAX=2200,rot=p.rot,sw=p.w,sh=p.h;
+    var cw=(rot%180)?sh:sw,ch=(rot%180)?sw:sh;
+    var s=Math.min(1,MAX/Math.max(cw,ch));cw=Math.round(cw*s);ch=Math.round(ch*s);
+    var c=document.createElement('canvas');c.width=cw;c.height=ch;
+    var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cw,ch);
+    x.translate(cw/2,ch/2);x.rotate(rot*Math.PI/180);
+    var dw=Math.round(sw*s),dh=Math.round(sh*s);
+    x.drawImage(p.img,-dw/2,-dh/2,dw,dh);
+    var b64=c.toDataURL('image/jpeg',q).split(',')[1],bin=atob(b64),u=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    return {data:u,w:cw,h:ch};
+  }
+
+  // penulis PDF sederhana (JPEG disematkan langsung)
+  function buildPdf(imgs,mode){
+    var enc=new TextEncoder(),chunks=[],len=0,offs=[];
+    function put(x){var b=typeof x==='string'?enc.encode(x):x;chunks.push(b);len+=b.length}
+    function obj(n,body){offs[n]=len;put(n+' 0 obj\n'+body+'\nendobj\n')}
+    var N=imgs.length,kids=[];
+    put('%PDF-1.4\n');
+    obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+    for(var i=0;i<N;i++)kids.push((3+i*3)+' 0 R');
+    obj(2,'<< /Type /Pages /Count '+N+' /Kids ['+kids.join(' ')+'] >>');
+    imgs.forEach(function(im,i){
+      var pn=3+i*3,cn=pn+1,xn=pn+2,PW,PH;
+      if(mode==='auto'){PW=im.w*0.75;PH=im.h*0.75}
+      else{PW=595.28;PH=mode==='f4'?935.43:841.89}
+      var m=mode==='auto'?0:18,aw=PW-2*m,ah=PH-2*m,sc=Math.min(aw/im.w,ah/im.h);
+      var w=im.w*sc,h=im.h*sc,x=(PW-w)/2,y=(PH-h)/2;
+      var cs='q '+w.toFixed(2)+' 0 0 '+h.toFixed(2)+' '+x.toFixed(2)+' '+y.toFixed(2)+' cm /Im0 Do Q';
+      obj(pn,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW.toFixed(2)+' '+PH.toFixed(2)+'] /Resources << /XObject << /Im0 '+xn+' 0 R >> >> /Contents '+cn+' 0 R >>');
+      obj(cn,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
+      offs[xn]=len;
+      put(xn+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+im.w+' /Height '+im.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+im.data.length+' >>\nstream\n');
+      put(im.data);put('\nendstream\nendobj\n');
+    });
+    var total=3+N*3,xr=len;
+    put('xref\n0 '+total+'\n0000000000 65535 f \n');
+    for(var k=1;k<total;k++)put(('0000000000'+offs[k]).slice(-10)+' 00000 n \n');
+    put('trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF');
+    return new Blob(chunks,{type:'application/pdf'});
+  }
+
+  $('make').addEventListener('click',async function(){
+    if(!pages.length)return;
+    $('make').disabled=true;msg.textContent='Membuat PDF…';
+    await new Promise(function(r){setTimeout(r,30)});
+    try{
+      var q=parseFloat($('kual').value),imgs=[];
+      for(var i=0;i<pages.length;i++){
+        msg.textContent='Memproses halaman '+(i+1)+' dari '+pages.length+'…';
+        await new Promise(function(r){setTimeout(r,0)});
+        imgs.push(toJpeg(pages[i],q));
+      }
+      var blob=buildPdf(imgs,$('kertas').value);
+      var nama=($('nama').value.trim()||'dokumen').replace(/[\\\/:*?"<>|]+/g,'-')+'.pdf';
+      var file=new File([blob],nama,{type:'application/pdf'});
+      var mb=(blob.size/1048576).toFixed(2);
+      if(navigator.canShare&&navigator.canShare({files:[file]})&&/Android|iPhone|iPad/i.test(navigator.userAgent)){
+        try{await navigator.share({files:[file],title:nama});msg.textContent='PDF siap ('+mb+' MB).';}
+        catch(e){if(e.name!=='AbortError')throw e;msg.textContent='Dibatalkan.'}
+      }else{
+        var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nama;
+        document.body.appendChild(a);a.click();a.remove();
+        msg.textContent='PDF tersimpan: '+nama+' ('+mb+' MB).';
+      }
+    }catch(e){msg.textContent='Gagal membuat PDF: '+e.message+'. Coba pilih kualitas “Ringan”.'}
+    $('make').disabled=false;
+  });
+
+  // ===== kamera dengan bingkai & potong otomatis =====
+  var stream=null,landscape=false,shots=0,cv=$('cv'),vid=$('vid'),fr=$('frame');
+  function ratio(){var r=$('kertas').value==='f4'?330/210:297/210;return landscape?1/r:r}
+  function layout(){
+    var W=innerWidth,H=innerHeight,aw=W-28,ah=H-190,r=ratio(),fw,fh;
+    if(r>=1){fw=Math.min(aw,ah/r);fh=fw*r}else{fh=Math.min(ah,aw*r);fw=fh/r}
+    fr.style.width=fw+'px';fr.style.height=fh+'px';
+    fr.style.left=(W-fw)/2+'px';fr.style.top=(80+(ah-fh)/2)+'px';
+  }
+  async function openCam(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('cam').click();return}
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}}});
+    }catch(e){msg.textContent='Kamera dalam aplikasi tidak bisa dibuka, memakai kamera bawaan HP (tanpa bingkai).';$('cam').click();return}
+    vid.srcObject=stream;await vid.play().catch(function(){});
+    shots=0;$('done').textContent='Selesai';cv.style.display='block';layout();
+  }
+  function closeCam(){
+    if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
+    vid.srcObject=null;cv.style.display='none';
+  }
+  function snap(){
+    var vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return;
+    var er=cv.getBoundingClientRect(),f=fr.getBoundingClientRect();
+    var sc=Math.max(er.width/vw,er.height/vh);
+    var ox=(vw*sc-er.width)/2,oy=(vh*sc-er.height)/2;
+    var sx=(f.left-er.left+ox)/sc,sy=(f.top-er.top+oy)/sc,sw=f.width/sc,sh=f.height/sc;
+    var c=document.createElement('canvas');c.width=Math.round(sw);c.height=Math.round(sh);
+    c.getContext('2d').drawImage(vid,sx,sy,sw,sh,0,0,c.width,c.height);
+    var fl=$('flash');fl.style.opacity=.8;setTimeout(function(){fl.style.opacity=0},120);
+    c.toBlob(function(b){
+      if(!b)return;
+      shots++;$('done').textContent='Selesai ('+shots+')';
+      loadImg(b).then(function(p){p.rot=0;pages.push(p);render()});
+    },'image/jpeg',0.92);
+  }
+  $('camBtn').addEventListener('click',openCam);
+  $('shut').addEventListener('click',snap);
+  $('done').addEventListener('click',closeCam);
+  $('cvclose').addEventListener('click',closeCam);
+  $('rotF').addEventListener('click',function(){landscape=!landscape;layout()});
+  addEventListener('resize',function(){if(stream)layout()});
+  render();
+})();
+</script>
+<script>
+if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
